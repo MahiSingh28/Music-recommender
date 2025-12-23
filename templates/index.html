@@ -1,112 +1,201 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
-  <title>Emotion Music Recommendation</title>
+  <title>MOODIFY</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Bigelow+Rules&display=swap" rel="stylesheet">
 
   <style>
-    img {
+    body {
+      background:
+        linear-gradient(rgba(11, 15, 26, 0.75), rgba(11, 15, 26, 0.75)),
+        url("{{ url_for('static', filename='bg_dark.jpg') }}");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    h1 {
+      font-family: 'Bigelow Rules', cursive;
+      font-size: 72px;
+      text-align: center;
+      margin: 30px 0;
+      color: #ffffff;
+      text-shadow: 0 0 12px #ffffff;
+    }
+
+    h2 {
+      color: #ffd700;
+      margin-bottom: 15px;
+    }
+
+    .panel {
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 18px;
       padding: 20px;
-      display: inline-block;
-      margin: auto;
-      width: 85%;
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.12);
+    }
+
+    img {
+      width: 100%;
+      border-radius: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .playlist-btn {
+      margin-top: 18px;
+      background: linear-gradient(to bottom, #ffffff, #e8e8e8);
+      color: #000;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 18px;
+      font-weight: bold;
+      box-shadow: 0 8px 22px rgba(255, 255, 255, 0.45);
+      transition: 0.3s ease;
+    }
+
+    .playlist-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .playlist-status {
+      color: #ffd700;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .song {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .song span {
+      color: #ffd700;
     }
   </style>
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6" crossorigin="anonymous" />
-  <link href="https://fonts.googleapis.com/css2?family=Bigelow+Rules&display=swap" rel="stylesheet">
-  <!-- Remove leading slash from filename -->
-  <link type="text/css" href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
-    crossorigin="anonymous"></script>
 </head>
 
-<body style="background: #b3ffb3;">
+<body>
 
-  <div id="body" class="container">
+<h1>MOODIFY</h1>
 
-    <div>
-      <h1 class="text-center" style="color: #ff3300; margin: 40px;">
-        Emotion Music Recommender
-      </h1>
+<div class="container">
+  <div class="row g-4">
+
+    <!-- LEFT: Camera -->
+    <div class="col-md-6">
+      <div class="panel text-center">
+        <h2>Emotion Detector</h2>
+
+        <img src="{{ url_for('video_feed') }}" alt="Emotion Detection">
+
+        <button class="playlist-btn" id="playlistBtn" onclick="generatePlaylist()">
+          ☁️ Generate Playlist
+        </button>
+
+        <p id="countdown" style="opacity:0.7; margin-top:10px;"></p>
+      </div>
     </div>
 
-    <div class="row">
-      <!-- Left column: Emotion Detector -->
-      <div class="col-md-6 text-center">
-        <h2 style="color: #ff3300;">Emotion Detector</h2>
-
-        <div style="margin: 10px; text-align: center; width: 100%;">
-          <!-- fixed duplicate class attribute and keep id -->
-          <img id="bg" class="outer-shadow center img-fluid" src="{{ url_for('video_feed') }}" alt="Emotion feed" />
+    <!-- RIGHT: Playlist -->
+    <div class="col-md-6">
+      <div class="panel">
+        <h2>⭐ Playlist</h2>
+        <div class="playlist-status">
+          Generated based on detected mood
         </div>
-      </div>
 
-      <!-- Right column: Song Recommendations header -->
-      <div class="col-md-6 text-center">
-        <h2 style="color: #ff3300;">Song Recommendations</h2>
-        <!-- You can place controls or filters here later -->
+        <div id="ResultArea"></div>
       </div>
-    </div>
-
-    <!-- Result area (table) -->
-    <div id="ResultArea" class="outer-shadow mt-3" style="padding: 15px; width: 100%; text-align: center;">
-      <!-- Table is injected here by JS -->
     </div>
 
   </div>
+</div>
 
-  <script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
-  <script type="text/javascript">
-    // Constantly Update Table (every 500ms)
-    setInterval(function () {
-      $.getJSON('/t')
-        .done(function (data) {
-          CreateHtmlTable(data);
-          console.log(data, "DATA");
-        })
-        .fail(function (jqxhr, textStatus, error) {
-          console.error("Failed to fetch /t:", textStatus, error);
-        });
-      return false;
-    }, 500);
+<!-- jQuery -->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
 
-    function CreateHtmlTable(data) {
-      // Clear result div
+<script>
+  /* ===============================
+     Poll songs list
+     =============================== */
+  setInterval(() => {
+    $.getJSON('/songs', function (data) {
       $("#ResultArea").html("");
 
-      // Defensive: if no data or not an array, show message
-      if (!Array.isArray(data) || data.length === 0) {
-        $("#ResultArea").html("<div class='alert alert-info'>No recommendations yet.</div>");
+      if (!data || data.length === 0) {
+        $("#ResultArea").html("<p style='opacity:0.7;'>Generate playlist to see songs 🎧</p>");
         return;
       }
 
-      // Create table element (Bootstrap classes)
-      var table = $("<table class='table table-striped table-light table-bordered table-hover table-sm table-responsive' id='DynamicTable'></table>").appendTo("#ResultArea");
-
-      // Create table header
-      var thead = $("<thead></thead>").appendTo(table);
-      var headerRow = $("<tr></tr>").appendTo(thead);
-      $("<th scope='col'>Name</th>").appendTo(headerRow);
-      $("<th scope='col'>Album</th>").appendTo(headerRow);
-      $("<th scope='col'>Artist</th>").appendTo(headerRow);
-
-      // Create table body
-      var tbody = $("<tbody></tbody>").appendTo(table);
-
-      // Populate rows
-      $.each(data, function (i, value) {
-        var row = $("<tr></tr>").appendTo(tbody);
-        $("<td></td>").text(value.Name || "").appendTo(row);
-        $("<td></td>").text(value.Album || "").appendTo(row);
-        $("<td></td>").text(value.Artist || "").appendTo(row);
+      data.forEach(song => {
+        $("#ResultArea").append(
+          `<div class="song">
+            <strong>${song.name}</strong><br>
+            <span>${song.artist}</span>
+          </div>`
+        );
       });
-    }
-  </script>
+    });
+  }, 1000);
+
+
+  /* ===============================
+     Generate playlist + redirect ONCE
+     =============================== */
+  let playlistStarted = false;
+  let countdownInterval = null;
+
+  function generatePlaylist() {
+    if (playlistStarted) return;
+    playlistStarted = true;
+
+    const btn = document.getElementById("playlistBtn");
+    btn.disabled = true;
+    btn.innerText = "Generating...";
+
+    fetch('/generate_playlist')
+      .then(res => res.json())
+      .then(data => {
+        if (data.playlist_url) {
+          btn.innerText = "Playlist Generated 🎧";
+          startCountdown(data.playlist_url);
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        btn.disabled = false;
+        playlistStarted = false;
+      });
+  }
+
+  function startCountdown(playlistUrl) {
+    let seconds = 10;
+    const el = document.getElementById("countdown");
+
+    el.innerText = `Redirecting to Spotify in ${seconds} seconds...`;
+
+    countdownInterval = setInterval(() => {
+      seconds--;
+      el.innerText = `Redirecting to Spotify in ${seconds} seconds...`;
+
+      if (seconds <= 0) {
+        clearInterval(countdownInterval);
+        window.open(playlistUrl, "_blank"); // ✅ only once
+      }
+    }, 1000);
+  }
+</script>
 
 </body>
-
 </html>
